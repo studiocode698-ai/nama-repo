@@ -1,0 +1,28 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q *.zip
+      - name: Hilangkan bar judul
+        run: |
+          f=$(find . -path '*res/values/themes.xml' | head -n 1)
+          sed -i 's#<item name="android:windowBackground">@color/bg</item>#&<item name="android:windowActionBar">false</item><item name="android:windowNoTitle">true</item>#' "$f"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build debug APK
+        run: |
+          d=$(dirname "$(find . -name gradlew | head -n 1)")
+          cd "$d"
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HtmlBuilder-apk
+          path: '**/app-debug.apk'
